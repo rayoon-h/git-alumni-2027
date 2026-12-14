@@ -44,7 +44,7 @@ Firebase 콘솔 → **Firestore Database → 규칙** 탭 → 내용을 모두 �
 레포 **Settings → Pages** → Source: **Deploy from a branch**, Branch: **main / (root)** → Save.
 
 ### 3. 2026 기록 가져오기
-사이트에서 관리자 계정(rayoon.hyung@gmail.com)으로 로그인 → 이름 "나윤" 연결 → 오른쪽 위 **나 → 관리자 모드 → 설정 · 백업 → 2026 기록 가져오기**에서 `seed-2026.json` 선택 → 가져오기.
+사이트에서 관리자 계정으로 로그인 → 이름 "나윤" 연결 → 오른쪽 위 **나 → 관리자 모드 → 설정 · 백업 → 2026 기록 가져오기**에서 `seed-2026.json` 선택 → 가져오기.
 
 ### 4. 주간 자동 백업 (비공개 레포)
 1. GitHub에서 **새 레포** `git-alumni-backup` 만들기 → **Private** 선택.
