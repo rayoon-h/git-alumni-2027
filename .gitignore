@@ -1,0 +1,4 @@
+node_modules/
+*.seed.json
+seed-*.json
+.DS_Store

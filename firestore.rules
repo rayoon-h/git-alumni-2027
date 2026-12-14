@@ -1,0 +1,114 @@
+rules_version = '2';
+// 걸스인텍 회고 사이트 보안 규칙
+// - 보기: 누구나 (숨긴 글·이메일·변경 기록은 관리자만)
+// - 쓰기: 구글 로그인 + 이름 연결한 본인 글만 (관리자는 전부)
+// - 삭제는 "숨김"으로만. 진짜 삭제는 막혀 있어요.
+// - 모든 글 쓰기는 같은 트랜잭션에서 변경 기록(history)을 남겨야 통과해요.
+//   기록에는 바꾸기 전 내용(before)이 그대로 들어가고, 기록은 아무도 고치거나 지울 수 없어요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'rayoon.hyung@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function linkPath() { return /databases/$(database)/documents/private_links/$(request.auth.uid); }
+    function owns(name) {
+      return signedIn() && exists(linkPath()) && get(linkPath()).data.name == name;
+    }
+    function histPath() { return /databases/$(database)/documents/history/$(request.resource.data.histId); }
+    function histNew() {
+      return request.resource.data.histId is string && !exists(histPath()) && existsAfter(histPath());
+    }
+    function histCreate(col, id) {
+      let h = getAfter(histPath()).data;
+      return histNew() && h.col == col && h.docId == id && h.before == null && h.actorUid == request.auth.uid;
+    }
+    function histUpdate(col, id) {
+      let h = getAfter(histPath()).data;
+      return histNew() && h.col == col && h.docId == id && h.before == resource.data && h.actorUid == request.auth.uid;
+    }
+    // 숨긴 글을 다시 보이게 하는 건 관리자만
+    function noUnhide() {
+      return isAdmin() || !(resource.data.hidden == true && request.resource.data.hidden == false);
+    }
+
+    match /members/{name} {
+      allow read: if true;
+      allow create: if isAdmin() && histCreate('members', name);
+      allow update: if (isAdmin() && histUpdate('members', name)) || linkSelf(name);
+      allow delete: if false;
+    }
+    function linkSelf(name) {
+      return signedIn()
+        && resource.data.linkedUid == null
+        && request.resource.data.linkedUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedUid', 'linkedAt', 'histId'])
+        && !exists(linkPath())
+        && getAfter(linkPath()).data.name == name
+        && histUpdate('members', name);
+    }
+
+    match /private_links/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if isAdmin() || (
+        signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && getAfter(/databases/$(database)/documents/members/$(request.resource.data.name)).data.linkedUid == uid);
+      allow update, delete: if isAdmin();
+    }
+
+    match /entries/{id} {
+      allow read: if resource.data.hidden == false || isAdmin();
+      allow create: if (owns(request.resource.data.author) || isAdmin())
+        && request.resource.data.hidden == false && histCreate('entries', id);
+      allow update: if (owns(resource.data.author) || isAdmin())
+        && request.resource.data.author == resource.data.author
+        && noUnhide() && histUpdate('entries', id);
+      allow delete: if false;
+    }
+
+    match /letters/{id} {
+      allow read: if resource.data.hidden == false || isAdmin();
+      allow create: if (owns(request.resource.data.from) || isAdmin())
+        && request.resource.data.hidden == false && histCreate('letters', id);
+      allow update: if (owns(resource.data.from) || isAdmin())
+        && request.resource.data.from == resource.data.from
+        && request.resource.data.to == resource.data.to
+        && noUnhide() && histUpdate('letters', id);
+      allow delete: if false;
+    }
+
+    match /comments/{id} {
+      allow read: if resource.data.hidden == false || isAdmin();
+      allow create: if (owns(request.resource.data.author) || isAdmin())
+        && request.resource.data.hidden == false && histCreate('comments', id);
+      allow update: if (owns(resource.data.author) || isAdmin())
+        && request.resource.data.author == resource.data.author
+        && request.resource.data.targetId == resource.data.targetId
+        && noUnhide() && histUpdate('comments', id);
+      allow delete: if false;
+    }
+
+    // 반응 이모지는 눌렀다 취소하는 가벼운 기록이라 변경 기록 없이 추가·취소해요
+    match /reactions/{id} {
+      allow read: if true;
+      allow create: if owns(request.resource.data.author);
+      allow delete: if owns(resource.data.author) || isAdmin();
+      allow update: if false;
+    }
+
+    match /history/{id} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && request.resource.data.actorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
