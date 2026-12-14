@@ -86,6 +86,42 @@ function openLink() {
   draw();
 }
 
+// 로그인: 휴대폰은 구글 공식 버튼, 컴퓨터는 팝업 (팝업이 막히면 공식 버튼으로)
+const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+async function login() {
+  if (be.mode === "demo") return be.signIn();
+  if (mobile && CFG.GOOGLE_CLIENT_ID) return googleButton();
+  try { await be.signIn(); }
+  catch (e) {
+    console.error(e);
+    if (CFG.GOOGLE_CLIENT_ID) return googleButton();
+    toast(e.code === "auth/popup-blocked" ? "팝업이 막혔어요. 브라우저 설정에서 팝업을 허용해 주세요." : "로그인하지 못했어요: " + (e.code || e.message));
+  }
+}
+let gisLoading;
+function loadGis() {
+  gisLoading ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  return gisLoading;
+}
+async function googleButton() {
+  openModal(`<h2>구글로 로그인</h2><p class="muted" style="margin:0 0 16px">아래 구글 버튼을 눌러 계정을 골라주세요.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:50px"><span class="muted small">불러오는 중…</span></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="modal-close">닫기</button></div>`);
+  try {
+    await loadGis();
+    google.accounts.id.initialize({
+      client_id: CFG.GOOGLE_CLIENT_ID, ux_mode: "popup", auto_select: false, itp_support: true,
+      callback: async ({ credential }) => {
+        try { await be.signInWithIdToken(credential); closeModal(); }
+        catch (e) { console.error(e); toast("로그인하지 못했어요: " + (e.code || e.message)); }
+      }
+    });
+    const el = document.getElementById("gbtn"); el.innerHTML = "";
+    google.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with", locale: "ko", width: 280 });
+  } catch (e) {
+    document.getElementById("gbtn").innerHTML = `<span class="small" style="color:var(--red-ink)">구글 로그인 버튼을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.</span>`;
+  }
+}
+
 // 클릭 한 곳에서 처리
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-act]");
@@ -93,7 +129,7 @@ document.addEventListener("click", async (ev) => {
   const act = el.dataset.act;
   if (act === "modal-scrim") { if (ev.target === el) closeModal(); return; }
   if (act === "modal-close") { closeModal(); return; }
-  if (act === "login") { ev.preventDefault(); try { await be.signIn(); } catch (e) { toast("로그인하지 못했어요: " + (e.code || e.message)); } return; }
+  if (act === "login") { ev.preventDefault(); login(); return; }
   if (act === "logout") { UI.menu = false; linkShown = false; await be.signOut(); toast("로그아웃했어요"); return; }
   if (act === "menu") { UI.menu = !UI.menu; rerender(true); return; }
   if (act === "menu-close") { UI.menu = false; return; }

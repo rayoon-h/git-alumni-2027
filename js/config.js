@@ -8,6 +8,10 @@ export const firebaseConfig = {
   appId: "1:190520801017:web:5598212a96f00690f31428"
 };
 
+// 모바일 로그인용 구글 웹 클라이언트 ID
+// (Firebase 콘솔 → Authentication → 로그인 방법 → Google → 웹 SDK 구성 → 웹 클라이언트 ID)
+export const GOOGLE_CLIENT_ID = "";
+
 // 관리자 계정 (firestore.rules 안의 이메일과 같아야 해요)
 export const ADMIN_EMAIL = "rayoon.hyung@gmail.com";
 

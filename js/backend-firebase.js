@@ -38,7 +38,6 @@ export async function createFirebaseBackend({ firebaseConfig, ADMIN_EMAIL }) {
     unsubs.push(onSnapshot(collection(fs, "reactions"), (s) => { be.state.reactions = toMap(s); emit(); }, err));
     unsubs.push(onSnapshot(doc(fs, "settings", "site"), (d) => { be.state.settings = d.exists() ? d.data() : {}; emit(); }, err));
 
-    A.getRedirectResult(auth).catch(() => {});
     A.onAuthStateChanged(auth, (u) => {
       linkUnsub?.(); linkUnsub = null;
       adminUnsubs.forEach((f) => f()); adminUnsubs = []; be.admin.ready = false;
@@ -54,15 +53,15 @@ export async function createFirebaseBackend({ firebaseConfig, ADMIN_EMAIL }) {
   };
   function err(e) { console.error(e); be.lastError = e; be.state.ready = true; emit(); }
 
+  // 컴퓨터: 팝업 로그인. (리디렉트 방식은 아이폰에서 깨져서 쓰지 않아요)
   be.signIn = async () => {
     const p = new A.GoogleAuthProvider();
     p.setCustomParameters({ prompt: "select_account" });
     try { await A.signInWithPopup(auth, p); }
-    catch (e) {
-      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) return A.signInWithRedirect(auth, p);
-      if (e.code !== "auth/popup-closed-by-user") throw e;
-    }
+    catch (e) { if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") throw e; }
   };
+  // 휴대폰: 구글 공식 로그인 버튼에서 받은 토큰으로 로그인
+  be.signInWithIdToken = (idToken) => A.signInWithCredential(auth, A.GoogleAuthProvider.credential(idToken));
   be.signOut = () => A.signOut(auth);
 
   const actor = () => ({ actorUid: be.user.uid, actorEmail: be.user.email || "", actorName: be.user.name || (be.user.isAdmin ? "관리자" : "") });
