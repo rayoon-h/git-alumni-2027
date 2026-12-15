@@ -1,7 +1,7 @@
 // ③ 멤버별 페이지 (내 이름이면 = 내 페이지): 2026 기록 → 연말회고 → 2027 → 방명록
-import { esc, ava, fmt, toast, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215b";
-import { MEMBERS, PERIODS, TEST_NAME } from "../config.js?v=20261215b";
-import { header, entryCard, sectionsHtml, reactionBar, letterNote, letterComposer } from "./common.js?v=20261215b";
+import { esc, ava, fmt, toast, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215c";
+import { MEMBERS, PERIODS, TEST_NAME } from "../config.js?v=20261215c";
+import { header, entryCard, sectionsHtml, reactionBar, letterNote, letterComposer } from "./common.js?v=20261215c";
 
 const STATUS = ["이뤘어", "반쯤", "내년에"];
 const PROMPTS = ["무엇이 어려웠는지", "어떻게 지켰는지", "올해 배운 것 한 줄"];
@@ -114,12 +114,12 @@ export function actions(ctx) {
         replies[d.dataset.goal] = { status: d.querySelector(".radio .on")?.dataset.v || "", answer: d.querySelector("textarea").value.trim() };
       });
       document.activeElement?.blur();
-      run(() => be.save("entries", `annual_2026_${n}`, { ...base(n, "annual", 2026), replies, repliesAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "답장을 올렸어요", "reply-form");
+      run(() => be.save("entries", ctx.S.entries[`annual_2026_${n}`]?.id || `annual_2026_${n}`, { ...base(n, "annual", 2026), replies, repliesAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "답장을 올렸어요", "reply-form");
     },
     "save-wrap": () => {
       const n = nameNow(); const v = (k) => document.getElementById("w-" + k).value.trim();
       document.activeElement?.blur();
-      run(() => be.save("entries", `annual_2026_${n}`, { ...base(n, "annual", 2026), word: v("word"), highlight: v("highlight"), regret: v("regret"), recommend: v("recommend"), wrapAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "올렸어요", "wrap-form");
+      run(() => be.save("entries", ctx.S.entries[`annual_2026_${n}`]?.id || `annual_2026_${n}`, { ...base(n, "annual", 2026), word: v("word"), highlight: v("highlight"), regret: v("regret"), recommend: v("recommend"), wrapAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "올렸어요", "wrap-form");
     },
     "save-goals": () => {
       const n = nameNow();
@@ -127,7 +127,7 @@ export function actions(ctx) {
       const goals = [0, 1, 2].map((i) => ({ text: document.getElementById("g-" + i).value.trim(), pct: old[i]?.pct || 0 })).filter((g) => g.text);
       if (!goals.length) { toast("목표를 하나 이상 적어주세요"); return; }
       document.activeElement?.blur();
-      run(() => be.save("entries", `goals_2027_${n}`, { ...base(n, "goals", 2027), goals, tags: parseTags(document.getElementById("g-kw").value) }, ctx.S.entries[`goals_2027_${n}`] ? "update" : "create"), "2027 목표를 올렸어요", "goals-form");
+      run(() => be.save("entries", ctx.S.entries[`goals_2027_${n}`]?.id || `goals_2027_${n}`, { ...base(n, "goals", 2027), goals, tags: parseTags(document.getElementById("g-kw").value) }, ctx.S.entries[`goals_2027_${n}`] ? "update" : "create"), "2027 목표를 올렸어요", "goals-form");
     }
   };
 }

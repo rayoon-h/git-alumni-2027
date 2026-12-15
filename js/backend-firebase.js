@@ -22,6 +22,8 @@ export async function createFirebaseBackend({ firebaseConfig, ADMIN_EMAIL }) {
   };
   let onChange = () => {};
   const emit = () => onChange();
+  // 다시 쓴 기록은 원래 자리 이름(key)으로도 찾을 수 있게 해요 (목록에는 한 번만 나와요)
+  const aliasEntries = (m) => { for (const v of Object.values(m)) if (v.key && !m[v.key]) Object.defineProperty(m, v.key, { value: v, enumerable: false, configurable: true }); return m; };
   const toMap = (snap) => { const m = {}; snap.forEach((d) => (m[d.id] = { id: d.id, ...d.data() })); return m; };
   const unsubs = [];
   let adminUnsubs = [];
@@ -33,7 +35,7 @@ export async function createFirebaseBackend({ firebaseConfig, ADMIN_EMAIL }) {
     const done = () => { if (--pending <= 0 && !be.state.ready) { be.state.ready = true; } emit(); };
     unsubs.push(onSnapshot(collection(fs, "members"), (s) => { be.state.members = toMap(s); done(); }, err));
     for (const c of ["entries", "letters", "comments"]) {
-      unsubs.push(onSnapshot(query(collection(fs, c), where("hidden", "==", false)), (s) => { be.state[c] = toMap(s); done(); }, err));
+      unsubs.push(onSnapshot(query(collection(fs, c), where("hidden", "==", false)), (s) => { be.state[c] = c === "entries" ? aliasEntries(toMap(s)) : toMap(s); done(); }, err));
     }
     unsubs.push(onSnapshot(collection(fs, "reactions"), (s) => { be.state.reactions = toMap(s); emit(); }, err));
     unsubs.push(onSnapshot(doc(fs, "settings", "site"), (d) => { be.state.settings = d.exists() ? d.data() : {}; emit(); }, err));
@@ -68,12 +70,22 @@ export async function createFirebaseBackend({ firebaseConfig, ADMIN_EMAIL }) {
 
   // 생성/수정 공통: 이전 내용(before)을 정확히 읽어 기록과 함께 저장
   be.save = async (col, id, patch, action) => {
+    try { return await saveOnce(col, id, patch, action); }
+    catch (e) {
+      // 지웠던 기록(숨김)과 같은 자리에 다시 쓰면 막혀요 → 새 자리에 쓰고, 원래 자리 이름(key)을 붙여둬요
+      if (e?.code === "permission-denied" && col === "entries" && id && action === "create" && !be.user?.isAdmin) {
+        return await saveOnce(col, `${id}~${Date.now().toString(36)}`, { ...patch, key: id }, action);
+      }
+      throw e;
+    }
+  };
+  const saveOnce = async (col, id, patch, action) => {
     if (!be.user) throw new Error("로그인이 필요해요");
     const ref = id ? doc(fs, col, id) : doc(collection(fs, col));
     const hRef = doc(collection(fs, "history"));
     await runTransaction(fs, async (tx) => {
       // 새 글은 읽지 않고 바로 써요. (없는 문서를 읽으면 보안 규칙이 운영진 계정을 막아서 저장이 실패했어요)
-      const snap = action === "create" || action === "import" ? null : await tx.get(ref);
+      const snap = action === "create" && !be.user.isAdmin ? null : await tx.get(ref);
       const before = snap && snap.exists() ? snap.data() : null;
       const next = { ...(before || {}), ...patch, histId: hRef.id, updatedAt: serverTimestamp() };
       if (!before) { next.createdAt = serverTimestamp(); if (next.hidden === undefined) next.hidden = false; }

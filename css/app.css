@@ -152,3 +152,5 @@ pre.json{white-space:pre-wrap;word-break:break-word;font-size:12px;background:va
   .side a{flex:none}
   .side .lead{display:none}
 }
+.rx-who{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:inherit;opacity:.72;line-height:1.5}
+.rx-who span{white-space:normal}

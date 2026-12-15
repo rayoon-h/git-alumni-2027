@@ -46,7 +46,8 @@ export function createDemoBackend({ seed, ADMIN_EMAIL }) {
 
   be.init = (cb) => { onChange = cb; publish(); };
   be.signIn = async () => {
-    be.user = { uid: "demo-me", email: ADMIN_EMAIL, displayName: "나윤", name: null, linkLoaded: true, isAdmin: true };
+    const asUser = new URLSearchParams(location.search).get("as") === "user";
+    be.user = { uid: "demo-me", email: asUser ? "member@example.com" : ADMIN_EMAIL, displayName: "", name: null, linkLoaded: true, isAdmin: !asUser };
     publish();
   };
   be.signOut = async () => { be.user = null; publish(); };

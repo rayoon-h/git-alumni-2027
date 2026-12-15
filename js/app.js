@@ -1,12 +1,12 @@
 // 앱 시작: 저장소 고르기 → 화면 그리기 → 클릭 처리
-import * as CFG from "./config.js?v=20261215b";
-import { esc, toast, openModal, closeModal, initDrafts, restoreDrafts } from "./ui.js?v=20261215b";
+import * as CFG from "./config.js?v=20261215c";
+import { esc, toast, openModal, closeModal, initDrafts, restoreDrafts } from "./ui.js?v=20261215c";
 initDrafts();
-import { commonActions, eventActive, UI } from "./views/common.js?v=20261215b";
-import * as Letters from "./views/letters.js?v=20261215b";
-import * as Timeline from "./views/timeline.js?v=20261215b";
-import * as Member from "./views/member.js?v=20261215b";
-import * as Admin from "./views/admin.js?v=20261215b";
+import { commonActions, eventActive, UI } from "./views/common.js?v=20261215c";
+import * as Letters from "./views/letters.js?v=20261215c";
+import * as Timeline from "./views/timeline.js?v=20261215c";
+import * as Member from "./views/member.js?v=20261215c";
+import * as Admin from "./views/admin.js?v=20261215c";
 
 const demo = new URLSearchParams(location.search).has("demo") || window.__DEMO__ === true;
 const appEl = document.getElementById("app");
@@ -15,10 +15,10 @@ let be, ctx;
 async function boot() {
   try {
     if (demo) {
-      const { createDemoBackend } = await import("./backend-demo.js?v=20261215b");
+      const { createDemoBackend } = await import("./backend-demo.js?v=20261215c");
       be = createDemoBackend({ seed: window.__SEED__ || (await fetch("seed-demo.json").then((r) => r.json()).catch(() => null)), ADMIN_EMAIL: CFG.ADMIN_EMAIL });
     } else {
-      const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215b");
+      const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215c");
       be = await createFirebaseBackend(CFG);
     }
   } catch (e) {
@@ -37,6 +37,7 @@ async function boot() {
 // 테스트 이름이 쓴 글은 관리자와 테스트 계정에게만 보여요
 const TEST = CFG.TEST_NAME;
 let vsCache = { src: null, out: null };
+function realias(m) { for (const v of Object.values(m)) if (v.key && !m[v.key]) Object.defineProperty(m, v.key, { value: v, enumerable: false, configurable: true }); return m; }
 function viewState() {
   const s = be.state, u = be.user;
   if (u?.isAdmin || u?.name === TEST) return s;
@@ -44,7 +45,7 @@ function viewState() {
   if (vsCache.src && key.every((k, i) => k === vsCache.src[i])) return vsCache.out;
   const keep = (m, f) => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => !f(v)));
   const out = Object.assign(Object.create(Object.getPrototypeOf(s)), s, {
-    entries: keep(s.entries, (v) => v.author === TEST),
+    entries: realias(keep(s.entries, (v) => v.author === TEST)),
     letters: keep(s.letters, (v) => v.from === TEST || v.to === TEST),
     comments: keep(s.comments, (v) => v.author === TEST),
     reactions: keep(s.reactions, (v) => v.author === TEST),

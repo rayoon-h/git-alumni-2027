@@ -1,6 +1,6 @@
 // 여러 화면에서 같이 쓰는 조각: 헤더, 카드, 댓글, 반응, 편지, 수정 창
-import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215b";
-import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215b";
+import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215c";
+import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215c";
 
 export const UI = { open: {}, editComment: null, tag: null, mailTab: "ALL" };
 
@@ -74,7 +74,8 @@ export function reactionBar(ctx, targetId, extraBtn = "") {
     return `<button class="r ${mine ? "on" : ""}" data-act="react" data-t="${esc(targetId)}" data-e="${e}" aria-pressed="${mine ? "true" : "false"}">${e}${REACTION_LABEL[e] && !n ? " " + REACTION_LABEL[e] : ""}${n ? " " + n : ""}</button>`;
   }).join("");
   const open = UI.open[targetId];
-  return `<div class="rx">${btns}${extraBtn}<button class="cm" data-act="toggle-cm" data-t="${esc(targetId)}" aria-expanded="${open ? "true" : "false"}">댓글 ${cm.length} ${open ? "▴" : "▾"}</button></div>${open ? comments(ctx, targetId, cm) : ""}`;
+  const who = REACTIONS.map((e) => { const ns = rs.filter((r) => r.emoji === e).map((r) => r.author).sort((a, b) => a.localeCompare(b, "ko")); return ns.length ? `<span>${e} ${ns.map(esc).join(", ")}</span>` : ""; }).filter(Boolean).join("");
+  return `<div class="rx">${btns}${extraBtn}<button class="cm" data-act="toggle-cm" data-t="${esc(targetId)}" aria-expanded="${open ? "true" : "false"}">댓글 ${cm.length} ${open ? "▴" : "▾"}</button></div>${who ? `<div class="rx-who">${who}</div>` : ""}${open ? comments(ctx, targetId, cm) : ""}`;
 }
 
 function comments(ctx, targetId, list) {

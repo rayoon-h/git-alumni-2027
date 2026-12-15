@@ -1,7 +1,7 @@
 // ⑦ 관리자 모드 (나윤만): 이름 연결, 변경 기록·복구, 숨긴 글, 설정·백업, 2026 기록 가져오기
-import { esc, fmt, toast, confirmBox, toDate } from "../ui.js?v=20261215b";
-import { MEMBERS, EVENT, TEST_NAME } from "../config.js?v=20261215b";
-import { header } from "./common.js?v=20261215b";
+import { esc, fmt, toast, confirmBox, toDate } from "../ui.js?v=20261215c";
+import { MEMBERS, EVENT, TEST_NAME } from "../config.js?v=20261215c";
+import { header } from "./common.js?v=20261215c";
 
 const A = { tab: "links", sel: null };
 const ACT = { create: "작성", update: "수정", delete: "삭제", restore: "복구", revert: "되돌리기", link: "이름 연결", relink: "이름 바꿈", unlink: "연결 해제", import: "가져오기" };
