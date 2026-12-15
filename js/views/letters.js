@@ -1,7 +1,7 @@
 // ② 연말 랜딩 · 할 일 체크리스트 + 어워즈 + 운영진 우체통
-import { esc, scene } from "../ui.js?v=20261215d";
-import { AWARDS } from "../config.js?v=20261215d";
-import { header, todo, letterNote, letterComposer, eventActive, UI } from "./common.js?v=20261215d";
+import { esc, scene } from "../ui.js?v=20261215e";
+import { AWARDS } from "../config.js?v=20261215e";
+import { header, todo, letterNote, letterComposer, eventActive, UI } from "./common.js?v=20261215e";
 
 const AW = [["#FFE3DE", "#C8261C"], ["#EDE4FF", "#4C2F96"], ["#FFF1D6", "#7A4A06"], ["#E2F3EA", "#1E5A40"]];
 

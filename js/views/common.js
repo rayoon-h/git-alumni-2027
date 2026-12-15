@@ -1,6 +1,6 @@
 // 여러 화면에서 같이 쓰는 조각: 헤더, 카드, 댓글, 반응, 편지, 수정 창
-import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215d";
-import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215d";
+import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215e";
+import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215e";
 
 export const UI = { open: {}, editComment: null, tag: null, mailTab: "ALL" };
 
@@ -153,7 +153,7 @@ export function letterComposer(ctx, presetTo = "ALL") {
     <textarea id="lc-text" class="memo" rows="3" maxlength="5000" placeholder="여기에 바로 써도 돼요" style="border:0;background:repeating-linear-gradient(#fff 0 31px,#EDE4FF 31px 32px);font-size:21px;line-height:32px;resize:none"></textarea>
     <button class="btn primary" data-act="letter-send">편지 쓰기</button>
     <div class="small" style="color:var(--purple-ink);font-weight:700">편지는 무제한으로 작성 가능해요!</div>
-    <div class="small muted" style="margin-top:-8px">한 명에게 보내면 그 사람 방명록에도 쌓여요</div>
+    <div class="small muted" style="margin-top:-8px">한 명에게 보내면 그 사람 방명록에 쌓여요 · 모든 편지는 운영진 모두가 볼 수 있어요</div>
   </div>`;
 }
 
