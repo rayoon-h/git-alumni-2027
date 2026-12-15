@@ -1,5 +1,5 @@
 // 공통 UI 도우미
-import { MEMBERS } from "./config.js?v=20261215c";
+import { MEMBERS } from "./config.js?v=20261215d";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const cIdx = (name) => Math.max(0, MEMBERS.indexOf(name)) % 4;
@@ -90,6 +90,8 @@ function fieldKey(el) {
 function ls(fn) { try { return fn(window.localStorage); } catch { return null; } }
 export function initDrafts() {
   document.addEventListener("input", (e) => {
+    const t = e.target, mx = +t.getAttribute?.("maxlength");
+    if (mx && t.value.length >= mx) toast(`${mx.toLocaleString()}자까지 쓸 수 있어요. 더 길면 나눠서 올려주세요.`);
     const k = fieldKey(e.target); if (!k) return;
     const v = e.target.value; ls((s) => (v.trim() ? s.setItem(k, v) : s.removeItem(k)));
   });

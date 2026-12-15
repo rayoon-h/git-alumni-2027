@@ -1,6 +1,6 @@
 // 여러 화면에서 같이 쓰는 조각: 헤더, 카드, 댓글, 반응, 편지, 수정 창
-import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215c";
-import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215c";
+import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215d";
+import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215d";
 
 export const UI = { open: {}, editComment: null, tag: null, mailTab: "ALL" };
 
@@ -84,7 +84,7 @@ function comments(ctx, targetId, list) {
   const items = list.map((c) => {
     const mine = me?.name === c.author || me?.isAdmin;
     if (UI.editComment === c.id) {
-      return `<div class="row" style="align-items:flex-start">${ava(c.author, 28)}<div style="flex:1"><label class="sr" for="ec-${c.id}">댓글 수정</label><textarea id="ec-${c.id}" class="ta" rows="2">${esc(c.text)}</textarea>
+      return `<div class="row" style="align-items:flex-start">${ava(c.author, 28)}<div style="flex:1"><label class="sr" for="ec-${c.id}">댓글 수정</label><textarea id="ec-${c.id}" maxlength="1000" class="ta" rows="2">${esc(c.text)}</textarea>
         <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn small" data-act="cm-cancel">취소</button><button class="btn small save" data-act="cm-save" data-id="${c.id}">저장</button></div></div></div>`;
     }
     return `<div class="row" style="align-items:flex-start">${ava(c.author, 28)}<div class="bub" style="flex:1"><b>${esc(c.author)}</b> ${esc(c.text)}
@@ -92,7 +92,7 @@ function comments(ctx, targetId, list) {
   }).join("");
   const form = me?.name
     ? `<div class="row" style="flex-wrap:wrap">${QUICK_COMMENTS.map((q) => `<button class="btn small" style="background:var(--lav);border:0" data-act="cm-quick" data-t="${esc(targetId)}" data-x="${esc(q)}">${esc(q)}</button>`).join("")}</div>
-       <div class="row"><label class="sr" for="cm-${esc(targetId)}">댓글</label><input class="inp" id="cm-${esc(targetId)}" placeholder="응원 한마디" maxlength="500"><button class="btn small save" style="min-height:44px" data-act="cm-add" data-t="${esc(targetId)}">등록</button></div>`
+       <div class="row"><label class="sr" for="cm-${esc(targetId)}">댓글</label><input class="inp" id="cm-${esc(targetId)}" placeholder="응원 한마디" maxlength="1000"><button class="btn small save" style="min-height:44px" data-act="cm-add" data-t="${esc(targetId)}">등록</button></div>`
     : `<div class="small muted">댓글은 로그인하고 이름을 연결하면 남길 수 있어요.</div>`;
   return `<div class="cmts">${items}${form}</div>`;
 }
@@ -123,8 +123,8 @@ export function openEntryEditor(ctx, { id, author, year, period }) {
   const secs = e?.sections?.length ? e.sections : [{ label: year === 2027 ? "이번 분기 체크인" : `${p?.label || ""} 이야기`, text: "" }];
   openModal(`<h2>${e ? "기록 수정" : "기록 추가"}</h2><div class="muted small">${esc((e?.author ?? author))} · ${e?.year ?? year} ${esc(p?.label || "")}</div>
     <form id="entry-form">
-      <label class="lbl" for="ef-focus">한 줄 요약 (키워드)</label><input class="inp" style="width:100%" id="ef-focus" value="${esc(e?.focus || "")}" maxlength="80" placeholder="운동 · 자기계발">
-      ${secs.map((s, i) => `<label class="lbl" for="ef-s${i}">${esc(s.label)}</label><textarea class="ta" id="ef-s${i}" data-label="${esc(s.label)}" rows="4" maxlength="2000">${esc(s.text)}</textarea>`).join("")}
+      <label class="lbl" for="ef-focus">한 줄 요약 (키워드)</label><input class="inp" style="width:100%" id="ef-focus" value="${esc(e?.focus || "")}" maxlength="200" placeholder="운동 · 자기계발">
+      ${secs.map((s, i) => `<label class="lbl" for="ef-s${i}">${esc(s.label)}</label><textarea class="ta" id="ef-s${i}" data-label="${esc(s.label)}" rows="4" maxlength="5000">${esc(s.text)}</textarea>`).join("")}
       <label class="lbl" for="ef-tags">해시태그</label><input class="inp" style="width:100%" id="ef-tags" value="${esc((e?.tags || []).map((t) => "#" + t).join(" "))}" placeholder="#건강 #AI">
       <div class="row" style="justify-content:flex-end;margin-top:18px"><button type="button" class="btn" data-act="modal-close">취소</button><button type="button" class="btn save" data-act="entry-save" data-id="${esc(id || "")}" data-author="${esc(e?.author ?? author)}" data-year="${e?.year ?? year}" data-period="${e?.period ?? period}">${e ? "수정하기" : "업로드하기"}</button></div>
     </form>`);
@@ -150,7 +150,7 @@ export function letterComposer(ctx, presetTo = "ALL") {
     <div class="row"><label for="lc-to" style="font-weight:700;color:var(--purple-ink)">To.</label><select id="lc-to" class="inp" style="font-weight:700">${opts}</select></div>
     <div class="row" style="gap:6px"><button class="chip ${presetTo === "ALL" ? "on" : ""}" data-act="lc-all">모두에게</button><button class="chip" style="border-style:dashed;color:var(--purple-ink)" data-act="lc-one">한 명에게 +</button></div>
     <label class="sr" for="lc-text">편지</label>
-    <textarea id="lc-text" class="memo" rows="3" maxlength="1000" placeholder="여기에 바로 써도 돼요" style="border:0;background:repeating-linear-gradient(#fff 0 31px,#EDE4FF 31px 32px);font-size:21px;line-height:32px;resize:none"></textarea>
+    <textarea id="lc-text" class="memo" rows="3" maxlength="5000" placeholder="여기에 바로 써도 돼요" style="border:0;background:repeating-linear-gradient(#fff 0 31px,#EDE4FF 31px 32px);font-size:21px;line-height:32px;resize:none"></textarea>
     <button class="btn primary" data-act="letter-send">편지 쓰기</button>
     <div class="small" style="color:var(--purple-ink);font-weight:700">편지는 무제한으로 작성 가능해요!</div>
     <div class="small muted" style="margin-top:-8px">한 명에게 보내면 그 사람 방명록에도 쌓여요</div>
@@ -219,7 +219,7 @@ export function commonActions(ctx) {
     },
     "letter-edit": (el) => {
       const l = ctx.S.letters[el.dataset.id];
-      openModal(`<h2>편지 수정</h2><div class="muted small">To. ${esc(l.to === "ALL" ? "운영진 모두" : l.to)}</div><label class="sr" for="le-t">편지</label><textarea id="le-t" class="ta memo" style="font-size:21px;margin-top:12px" rows="5">${esc(l.text)}</textarea>
+      openModal(`<h2>편지 수정</h2><div class="muted small">To. ${esc(l.to === "ALL" ? "운영진 모두" : l.to)}</div><label class="sr" for="le-t">편지</label><textarea id="le-t" maxlength="5000" class="ta memo" style="font-size:21px;margin-top:12px" rows="5">${esc(l.text)}</textarea>
         <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="modal-close">취소</button><button class="btn save" data-act="letter-save" data-id="${l.id}">수정하기</button></div>`);
     },
     "letter-save": (el) => { const text = document.getElementById("le-t").value.trim(); if (!text) return; busy(el, true); run(() => be.save("letters", el.dataset.id, { text }, "update"), "수정했어요", () => { clearDrafts(document.getElementById("modal-root")); closeModal(); }).finally(() => busy(el, false)); },

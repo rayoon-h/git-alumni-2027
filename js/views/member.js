@@ -1,7 +1,7 @@
 // ③ 멤버별 페이지 (내 이름이면 = 내 페이지): 2026 기록 → 연말회고 → 2027 → 방명록
-import { esc, ava, fmt, toast, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215c";
-import { MEMBERS, PERIODS, TEST_NAME } from "../config.js?v=20261215c";
-import { header, entryCard, sectionsHtml, reactionBar, letterNote, letterComposer } from "./common.js?v=20261215c";
+import { esc, ava, fmt, toast, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215d";
+import { MEMBERS, PERIODS, TEST_NAME } from "../config.js?v=20261215d";
+import { header, entryCard, sectionsHtml, reactionBar, letterNote, letterComposer } from "./common.js?v=20261215d";
 
 const STATUS = ["이뤘어", "반쯤", "내년에"];
 const PROMPTS = ["무엇이 어려웠는지", "어떻게 지켰는지", "올해 배운 것 한 줄"];
@@ -50,12 +50,12 @@ export function render(ctx, [rawName]) {
         <div class="small" style="color:#FFE3DE">2026년 12월의 ${esc(name)}이(가) 보내는 답장</div>
         ${goals.map((g, i) => { const r = rep[g] || {}; return `<div style="background:rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px" data-goal="${esc(g)}">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(g)}</b><span class="radio" role="radiogroup" aria-label="${esc(g)} 달성도">${STATUS.map((s) => `<button type="button" role="radio" aria-checked="${r.status === s}" class="${r.status === s ? "on" : ""}" data-act="radio" data-v="${s}">${s}</button>`).join("")}</span></div>
-          <label class="sr" for="rp-${i}">${esc(g)} 답장</label><textarea class="ta" id="rp-${i}" rows="2" maxlength="600" placeholder="${PROMPTS[i % 3]}">${esc(r.answer || "")}</textarea></div>`; }).join("")}
+          <label class="sr" for="rp-${i}">${esc(g)} 답장</label><textarea class="ta" id="rp-${i}" rows="2" maxlength="3000" placeholder="${PROMPTS[i % 3]}">${esc(r.answer || "")}</textarea></div>`; }).join("")}
         <div class="foot" style="border-color:rgba(255,255,255,.2)">${saved(ann?.repliesAt)}<button class="btn" style="background:#fff;color:var(--purple-ink);border:0;font-weight:900" data-act="save-replies">${ann?.repliesAt ? "수정하기" : "업로드하기"}</button></div></article>`
     : `<article class="gradcard" style="flex:1.4 1 380px;display:flex;flex-direction:column;gap:10px"><div class="small" style="color:#FFE3DE">2026년 12월의 ${esc(name)}이(가) 보내는 답장</div>
         ${Object.keys(rep).length ? Object.entries(rep).map(([g, r]) => `<div style="background:rgba(255,255,255,.12);border-radius:14px;padding:12px 14px"><div class="row" style="justify-content:space-between"><b>${esc(g)}</b>${r.status ? `<span class="badge" style="background:#FFC9A8;color:#4A1D10">${esc(r.status)}</span>` : ""}</div><div class="memo" style="font-size:20px;white-space:pre-wrap">${esc(r.answer || "")}</div></div>`).join("") : `<p style="margin:0;color:#FFE3DE">아직 답장을 올리지 않았어요.</p>`}</article>`;
   const f = (k, label, ph, big) => canEdit
-    ? `<label class="lbl" for="w-${k}">${label}</label>${big ? `<input class="inp" style="width:100%;height:50px;font-size:20px;font-weight:900;color:#B9468F" id="w-${k}" maxlength="20" value="${esc(ann?.[k] || "")}" placeholder="${ph}">` : `<textarea class="ta" id="w-${k}" rows="2" maxlength="600" placeholder="${ph}">${esc(ann?.[k] || "")}</textarea>`}`
+    ? `<label class="lbl" for="w-${k}">${label}</label>${big ? `<input class="inp" style="width:100%;height:50px;font-size:20px;font-weight:900;color:#B9468F" id="w-${k}" maxlength="30" value="${esc(ann?.[k] || "")}" placeholder="${ph}">` : `<textarea class="ta" id="w-${k}" rows="2" maxlength="3000" placeholder="${ph}">${esc(ann?.[k] || "")}</textarea>`}`
     : (ann?.[k] ? `<div class="lbl">${label}</div><div style="${big ? "font-size:26px;font-weight:900;color:#B9468F" : ""};white-space:pre-wrap">${esc(ann[k])}</div>` : "");
   const wrapCard = `<article class="card" id="wrap-form" style="margin-top:16px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 20px">
       <div>${f("word", "올해의 한 단어", "다시 시작", true)}${f("highlight", "올해의 하이라이트", "가장 기억에 남는 순간")}</div>
@@ -68,7 +68,7 @@ export function render(ctx, [rawName]) {
   const gl = gd?.goals || [];
   const goalsCard = canEdit
     ? `<article class="card" id="goals-form" style="background:var(--coral);display:flex;flex-direction:column;gap:10px">
-        ${[0, 1, 2].map((i) => `<div class="row"><span class="ava" style="width:30px;height:30px;background:var(--red);color:#fff;font-size:14px">${i + 1}</span><label class="sr" for="g-${i}">2027 목표 ${i + 1}</label><input class="inp" style="border-color:#F3C7C0" id="g-${i}" maxlength="80" value="${esc(gl[i]?.text || "")}" placeholder="2027 목표 ${i + 1}${i === 2 ? " (선택)" : ""}"></div>`).join("")}
+        ${[0, 1, 2].map((i) => `<div class="row"><span class="ava" style="width:30px;height:30px;background:var(--red);color:#fff;font-size:14px">${i + 1}</span><label class="sr" for="g-${i}">2027 목표 ${i + 1}</label><input class="inp" style="border-color:#F3C7C0" id="g-${i}" maxlength="200" value="${esc(gl[i]?.text || "")}" placeholder="2027 목표 ${i + 1}${i === 2 ? " (선택)" : ""}"></div>`).join("")}
         <label class="lbl" for="g-kw" style="color:#3A1512">키워드</label><input class="inp" id="g-kw" style="border-color:#F3C7C0" value="${esc((gd?.tags || []).map((t) => "#" + t).join(" "))}" placeholder="#건강 #AI #글로벌">
         <div class="foot">${gd ? `<span class="status-ok">✓ ${fmt(gd.updatedAt)} 올렸어요</span>` : `<span class="status-draft">아직 비어 있어요</span>`}<button class="btn save" data-act="save-goals">${gd ? "수정하기" : "업로드하기"}</button></div></article>`
     : (gl.filter((g) => g.text).length ? `<article class="card" style="background:var(--coral)"><ol style="margin:0;padding-left:20px;font-size:17px;line-height:1.9">${gl.filter((g) => g.text).map((g) => `<li>${esc(g.text)}</li>`).join("")}</ol>${(gd.tags || []).length ? `<div style="margin-top:8px">${gd.tags.map((t) => `<span class="tag">#${esc(t)}</span>`).join(" ")}</div>` : ""}<div style="margin-top:10px">${reactionBar(ctx, gd.id)}</div></article>` : `<article class="card"><p class="muted" style="margin:0">아직 2027 목표를 올리지 않았어요.</p></article>`);
@@ -101,8 +101,11 @@ export function actions(ctx) {
   const { be } = ctx;
   const nameNow = () => decodeURIComponent(location.hash.split("/")[2] || "");
   const run = async (fn, ok, formId) => {
+    const btn = document.activeElement?.tagName === "BUTTON" ? document.activeElement : null;
+    if (run.busy) return; run.busy = true;
     try { await fn(); if (formId) clearDrafts(document.getElementById(formId)); toast(ok); }
     catch (e) { console.error(e); toast(saveErrorMessage(e)); }
+    finally { run.busy = false; }
   };
   const base = (n, kind, year) => (ctx.S.entries[`${kind === "goals" ? "goals_2027" : "annual_2026"}_${n}`] ? {} : { author: n, kind, year });
   return {

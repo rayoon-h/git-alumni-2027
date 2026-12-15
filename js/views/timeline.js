@@ -1,7 +1,7 @@
 // ④ 타임라인 · 분기별 기록 (점을 누르면 이동, 공통 키워드, 이전/다음 분기)
-import { esc, ava } from "../ui.js?v=20261215c";
-import { PERIODS, YEARS, QUARTER_TITLES } from "../config.js?v=20261215c";
-import { header, yearBand, entryCard, reactionBar, UI } from "./common.js?v=20261215c";
+import { esc, ava } from "../ui.js?v=20261215d";
+import { PERIODS, YEARS, QUARTER_TITLES } from "../config.js?v=20261215d";
+import { header, yearBand, entryCard, reactionBar, UI } from "./common.js?v=20261215d";
 
 export function render(ctx, [y, p]) {
   const { S, me } = ctx;
