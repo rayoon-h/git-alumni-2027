@@ -1,7 +1,7 @@
 // ④ 타임라인 · 분기별 기록 (점을 누르면 이동, 공통 키워드, 이전/다음 분기)
-import { esc, ava } from "../ui.js?v=20261215e";
-import { PERIODS, YEARS, QUARTER_TITLES } from "../config.js?v=20261215e";
-import { header, yearBand, entryCard, reactionBar, UI } from "./common.js?v=20261215e";
+import { esc, ava } from "../ui.js?v=20261215f";
+import { PERIODS, YEARS, QUARTER_TITLES, MEMBERS } from "../config.js?v=20261215f";
+import { header, yearBand, entryCard, reactionBar, UI } from "./common.js?v=20261215f";
 
 export function render(ctx, [y, p]) {
   const { S, me } = ctx;
@@ -36,23 +36,28 @@ function quarter(ctx, year, period, cur) {
   const { S, me } = ctx;
   let list = Object.values(S.entries).filter((e) => e.year === year && e.period === period && (e.kind || "quarter") === "quarter")
     .sort((a, b) => a.author.localeCompare(b.author, "ko"));
-  // 공통 키워드
+  // 이번 분기 키워드: 태그가 없으면 한 줄 요약을 쪼개서 써요
+  const kwsOf = (e) => {
+    if (e.tags?.length) return [...new Set(e.tags)];
+    return [...new Set(String(e.focus || "").replace(/키워드\s*/g, "").replace(/["“”]/g, "").split(/\s*[·,/]\s*/).map((x) => x.trim()).filter(Boolean).map((x) => (x.length > 12 ? x.slice(0, 11) + "…" : x)))];
+  };
   const cnt = {};
-  for (const e of list) for (const t of new Set(e.tags || [])) (cnt[t] ||= []).push(e.author);
-  const common = Object.entries(cnt).filter(([, w]) => w.length >= 2).sort((a, b) => b[1].length - a[1].length).slice(0, 8);
-  const others = Object.entries(cnt).filter(([, w]) => w.length < 2).slice(0, 12);
-  const kwCard = ([k, w]) => `<button class="card" data-act="tag" data-k="${esc(k)}" style="padding:12px 14px;border:${UI.tag === k ? "2px solid var(--purple)" : "1px solid transparent"};text-align:left;display:flex;flex-direction:column;gap:4px">
-    <span class="row" style="justify-content:space-between"><b style="font-size:${w.length >= 3 ? 20 : 17}px;color:${w.length >= 3 ? "var(--red-ink)" : "var(--purple-ink)"}">#${esc(k)}</b><span class="small muted" style="font-weight:700">${w.length}명</span></span>
-    <span class="small" style="color:var(--sub)">${esc(w.join(" · "))}</span></button>`;
-  const kw = `<section aria-label="이번 분기 공통 키워드" style="background:var(--lav);border-radius:24px;padding:20px 22px;margin-bottom:16px">
-    <div class="h-sec" style="margin-bottom:12px"><h2 style="font-size:18px;color:var(--purple-ink)">이번 분기 공통 키워드</h2><span class="small muted">${UI.tag ? `<button class="btn small" data-act="tag" data-k="">#${esc(UI.tag)} 필터 해제</button>` : "2명 이상이 함께 쓴 키워드 · 누르면 해당 카드만 보여요"}</span></div>
-    ${common.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px">${common.map(kwCard).join("")}</div>` : `<p class="muted" style="margin:0">아직 2명 이상 겹친 키워드가 없어요.</p>`}
-    ${others.length ? `<div class="row" style="flex-wrap:wrap;margin-top:12px">${others.map(([k]) => `<button class="chip ${UI.tag === k ? "on" : ""}" data-act="tag" data-k="${esc(k)}">#${esc(k)}</button>`).join("")}</div>` : ""}
+  for (const e of list) for (const t of kwsOf(e)) (cnt[t] ||= []).push(e.author);
+  const items = Object.entries(cnt).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko"));
+  const face = (n) => `<span class="kw-face">${ava(n, 20)}</span>`;
+  const chip = ([k, w]) => { const big = w.length >= 2, on = UI.tag === k;
+    return `<button class="kw-chip ${big ? "big" : ""} ${on ? "on" : ""}" data-act="tag" data-k="${esc(k)}" aria-pressed="${on}" title="${esc(w.join(" · "))}"><b>#${esc(k)}</b><span class="kw-faces">${w.map(face).join("")}</span>${big ? `<span class="kw-n">${w.length}명</span>` : ""}</button>`; };
+  const wrote = new Set(list.map((e) => e.author));
+  const missing = MEMBERS.filter((n) => !wrote.has(n));
+  const kw = `<section aria-label="이번 분기 키워드" style="background:var(--lav);border-radius:24px;padding:20px 22px;margin-bottom:16px">
+    <div class="h-sec" style="margin-bottom:12px"><h2 style="font-size:18px;color:var(--purple-ink)">이번 분기 키워드</h2><span class="small" style="color:var(--sub)">${UI.tag ? `<button class="btn small" data-act="tag" data-k="">#${esc(UI.tag)} 필터 해제</button>` : `${list.length}명이 쓴 키워드 ${items.length}개 · 누르면 그 카드만 보여요`}</span></div>
+    ${items.length ? `<div class="row" style="flex-wrap:wrap;gap:8px">${items.map(chip).join("")}</div>` : `<p class="muted" style="margin:0">아직 남긴 기록이 없어요. 첫 기록을 남겨주세요!</p>`}
+    ${missing.length && missing.length < MEMBERS.length ? `<div class="small" style="margin-top:12px;color:var(--muted)">아직 안 쓴 분 <b style="color:var(--purple-ink)">${missing.length}명</b> · ${missing.map(esc).join(" ")} <b style="color:var(--red-ink)">· 채워주시면 여기 키워드가 늘어나요</b></div>` : ""}
   </section>`;
   const tips = (S.settings.tips || {})[`${year}_${period}`] || [];
   const tipRow = tips.length ? `<div class="row" style="flex-wrap:wrap;margin-bottom:22px"><b style="color:#7A4A06">${cur.label} 꿀팁</b>${tips.map((t) => `<span class="chip" style="background:#FFF1D6;border:0" title="${esc(t.text)}">${esc(t.title)} · ${esc(t.by)}</span>`).join("")}</div>` : "";
 
-  const shown = UI.tag ? list.filter((e) => (e.tags || []).includes(UI.tag)) : list;
+  const shown = UI.tag ? list.filter((e) => kwsOf(e).includes(UI.tag)) : list;
   const hasMine = me?.name && list.some((e) => e.author === me.name);
   const add = me?.name && !hasMine && !UI.tag
     ? `<div class="card" style="border:2px dashed var(--red);background:var(--cream);display:flex;flex-direction:column;gap:10px"><b style="color:var(--red-ink)">${esc(me.name)}님의 ${cur.label} 기록이 아직 없어요</b><span class="small muted">${year === 2027 ? "언제든 이번 분기 체크인을 남겨요" : "모임엔 못 왔어도 지금 남길 수 있어요"}</span><button class="btn" style="align-self:flex-start;border-color:var(--red);color:var(--red-ink)" data-act="entry-add" data-year="${year}" data-period="${period}">+ ${cur.label} 기록 추가</button></div>` : "";
@@ -77,5 +82,5 @@ function annual(ctx, year) {
 }
 
 export function actions(ctx) {
-  return { tag: (el) => { UI.tag = el.dataset.k || null; ctx.rerender(true); } };
+  return { tag: (el) => { UI.tag = el.dataset.k && el.dataset.k !== UI.tag ? el.dataset.k : null; ctx.rerender(true); } };
 }

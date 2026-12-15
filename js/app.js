@@ -1,12 +1,12 @@
 // 앱 시작: 저장소 고르기 → 화면 그리기 → 클릭 처리
-import * as CFG from "./config.js?v=20261215e";
-import { esc, toast, openModal, closeModal, initDrafts, restoreDrafts } from "./ui.js?v=20261215e";
+import * as CFG from "./config.js?v=20261215f";
+import { esc, toast, openModal, closeModal, initDrafts, restoreDrafts } from "./ui.js?v=20261215f";
 initDrafts();
-import { commonActions, eventActive, UI } from "./views/common.js?v=20261215e";
-import * as Letters from "./views/letters.js?v=20261215e";
-import * as Timeline from "./views/timeline.js?v=20261215e";
-import * as Member from "./views/member.js?v=20261215e";
-import * as Admin from "./views/admin.js?v=20261215e";
+import { commonActions, eventActive, UI } from "./views/common.js?v=20261215f";
+import * as Letters from "./views/letters.js?v=20261215f";
+import * as Timeline from "./views/timeline.js?v=20261215f";
+import * as Member from "./views/member.js?v=20261215f";
+import * as Admin from "./views/admin.js?v=20261215f";
 
 const demo = new URLSearchParams(location.search).has("demo") || window.__DEMO__ === true;
 const appEl = document.getElementById("app");
@@ -15,10 +15,10 @@ let be, ctx;
 async function boot() {
   try {
     if (demo) {
-      const { createDemoBackend } = await import("./backend-demo.js?v=20261215e");
+      const { createDemoBackend } = await import("./backend-demo.js?v=20261215f");
       be = createDemoBackend({ seed: window.__SEED__ || (await fetch("seed-demo.json").then((r) => r.json()).catch(() => null)), ADMIN_EMAIL: CFG.ADMIN_EMAIL });
     } else {
-      const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215e");
+      const { createFirebaseBackend } = await import("./backend-firebase.js?v=20261215f");
       be = await createFirebaseBackend(CFG);
     }
   } catch (e) {

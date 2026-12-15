@@ -1,6 +1,6 @@
 // 여러 화면에서 같이 쓰는 조각: 헤더, 카드, 댓글, 반응, 편지, 수정 창
-import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215e";
-import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215e";
+import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215f";
+import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js?v=20261215f";
 
 export const UI = { open: {}, editComment: null, tag: null, mailTab: "ALL" };
 

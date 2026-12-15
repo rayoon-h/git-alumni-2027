@@ -154,3 +154,13 @@ pre.json{white-space:pre-wrap;word-break:break-word;font-size:12px;background:va
 }
 .rx-who{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:inherit;opacity:.72;line-height:1.5}
 .rx-who span{white-space:normal}
+.kw-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid var(--lav-line);cursor:pointer;font:inherit}
+.kw-chip b{font-size:15px;color:var(--purple-ink)}
+.kw-chip.big{padding:8px 14px;border:2px solid var(--red)}
+.kw-chip.big b{font-size:18px;color:var(--red-ink)}
+.kw-chip.on{background:var(--purple);border-color:var(--purple)}
+.kw-chip.on b,.kw-chip.on .kw-n{color:#fff}
+.kw-faces{display:inline-flex;padding-left:4px}
+.kw-face{margin-left:-4px;border:2px solid #fff;border-radius:50%;display:inline-flex}
+.kw-face .ava{font-size:9px!important}
+.kw-n{font-size:13px;font-weight:900;color:var(--red-ink)}
