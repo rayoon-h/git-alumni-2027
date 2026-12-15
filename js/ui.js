@@ -1,5 +1,5 @@
 // 공통 UI 도우미
-import { MEMBERS } from "./config.js";
+import { MEMBERS } from "./config.js?v=20261215b";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const cIdx = (name) => Math.max(0, MEMBERS.indexOf(name)) % 4;

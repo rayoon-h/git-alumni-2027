@@ -1,7 +1,7 @@
 // ③ 멤버별 페이지 (내 이름이면 = 내 페이지): 2026 기록 → 연말회고 → 2027 → 방명록
-import { esc, ava, fmt, toast, parseTags, clearDrafts, saveErrorMessage } from "../ui.js";
-import { MEMBERS, PERIODS, TEST_NAME } from "../config.js";
-import { header, entryCard, sectionsHtml, reactionBar, letterNote, letterComposer } from "./common.js";
+import { esc, ava, fmt, toast, parseTags, clearDrafts, saveErrorMessage } from "../ui.js?v=20261215b";
+import { MEMBERS, PERIODS, TEST_NAME } from "../config.js?v=20261215b";
+import { header, entryCard, sectionsHtml, reactionBar, letterNote, letterComposer } from "./common.js?v=20261215b";
 
 const STATUS = ["이뤘어", "반쯤", "내년에"];
 const PROMPTS = ["무엇이 어려웠는지", "어떻게 지켰는지", "올해 배운 것 한 줄"];
