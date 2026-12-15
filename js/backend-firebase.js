@@ -72,8 +72,9 @@ export async function createFirebaseBackend({ firebaseConfig, ADMIN_EMAIL }) {
     const ref = id ? doc(fs, col, id) : doc(collection(fs, col));
     const hRef = doc(collection(fs, "history"));
     await runTransaction(fs, async (tx) => {
-      const snap = await tx.get(ref);
-      const before = snap.exists() ? snap.data() : null;
+      // 새 글은 읽지 않고 바로 써요. (없는 문서를 읽으면 보안 규칙이 운영진 계정을 막아서 저장이 실패했어요)
+      const snap = action === "create" || action === "import" ? null : await tx.get(ref);
+      const before = snap && snap.exists() ? snap.data() : null;
       const next = { ...(before || {}), ...patch, histId: hRef.id, updatedAt: serverTimestamp() };
       if (!before) { next.createdAt = serverTimestamp(); if (next.hidden === undefined) next.hidden = false; }
       const after = { ...patch }; delete after.updatedAt;

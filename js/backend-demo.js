@@ -56,7 +56,7 @@ export function createDemoBackend({ seed, ADMIN_EMAIL }) {
     be.admin.links[be.user.uid] = { uid: be.user.uid, email: be.user.email, name, linkedAt: now() };
     be.user.name = name; publish();
   };
-  be.save = async (col, id, patch, action) => { const r = rawSave(col, id, patch, action); publish(); return r; };
+  be.save = async (col, id, patch, action) => { if (window.__FAIL_SAVE__) throw Object.assign(new Error("test"), { code: window.__FAIL_SAVE__ }); const r = rawSave(col, id, patch, action); publish(); return r; };
   be.hide = (col, id) => be.save(col, id, { hidden: true }, "delete");
   be.toggleReaction = async (targetId, emoji) => {
     const id = `${targetId}__${be.user.name}__${emoji}`;

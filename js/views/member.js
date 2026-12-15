@@ -1,6 +1,6 @@
 // ③ 멤버별 페이지 (내 이름이면 = 내 페이지): 2026 기록 → 연말회고 → 2027 → 방명록
-import { esc, ava, fmt, toast, parseTags } from "../ui.js";
-import { MEMBERS, PERIODS } from "../config.js";
+import { esc, ava, fmt, toast, parseTags, clearDrafts, saveErrorMessage } from "../ui.js";
+import { MEMBERS, PERIODS, TEST_NAME } from "../config.js";
 import { header, entryCard, sectionsHtml, reactionBar, letterNote, letterComposer } from "./common.js";
 
 const STATUS = ["이뤘어", "반쯤", "내년에"];
@@ -13,12 +13,12 @@ function dotsFor(S, n) {
 export function render(ctx, [rawName]) {
   const { S, me } = ctx;
   const name = decodeURIComponent(rawName || "");
-  if (!MEMBERS.includes(name)) return `<section class="band">${header(ctx, "member")}</section><main class="wrap" style="padding:48px 24px"><p>명단에 없는 이름이에요.</p></main>`;
+  if (!MEMBERS.includes(name) && !(name === TEST_NAME && S.members[TEST_NAME])) return `<section class="band">${header(ctx, "member")}</section><main class="wrap" style="padding:48px 24px"><p>명단에 없는 이름이에요.</p></main>`;
   const own = me?.name === name;
   const canEdit = own || me?.isAdmin;
 
   const side = `<nav class="side" aria-label="운영진 가나다순"><div class="small muted lead" style="padding:6px 10px">운영진 16 · 가나다순<br><span style="font-size:12px">● 1·2·4분기 참여</span></div>
-    ${MEMBERS.map((n) => `<a href="#/m/${encodeURIComponent(n)}" class="${n === name ? "on" : ""}" ${n === name ? 'aria-current="page"' : ""}><span>${esc(n)}${me?.name === n ? " · 나" : ""}</span><span style="font-size:12px">${dotsFor(S, n)}</span></a>`).join("")}</nav>`;
+    ${[...MEMBERS, ...((me?.isAdmin || me?.name === TEST_NAME) && S.members[TEST_NAME] ? [TEST_NAME] : [])].map((n) => `<a href="#/m/${encodeURIComponent(n)}" class="${n === name ? "on" : ""}" ${n === name ? 'aria-current="page"' : ""}><span>${esc(n)}${me?.name === n ? " · 나" : ""}</span><span style="font-size:12px">${dotsFor(S, n)}</span></a>`).join("")}</nav>`;
 
   const ch = (n, title, sub, color, id) => `<div class="chapter" id="${id}"><span class="n" style="background:${color}">${n}</span><div><h2>${title}</h2><div class="small muted">${sub}</div></div></div>`;
   const toc = [["ch1", "2026 나의 기록", "#EF4136"], ["ch2", "2026 연말회고", "#B9468F"], ["ch3", "2027 붉은 양의 해", "#FF7A52"], ["ch4", "방명록", "#6B46C1"]]
@@ -57,7 +57,7 @@ export function render(ctx, [rawName]) {
   const f = (k, label, ph, big) => canEdit
     ? `<label class="lbl" for="w-${k}">${label}</label>${big ? `<input class="inp" style="width:100%;height:50px;font-size:20px;font-weight:900;color:#B9468F" id="w-${k}" maxlength="20" value="${esc(ann?.[k] || "")}" placeholder="${ph}">` : `<textarea class="ta" id="w-${k}" rows="2" maxlength="600" placeholder="${ph}">${esc(ann?.[k] || "")}</textarea>`}`
     : (ann?.[k] ? `<div class="lbl">${label}</div><div style="${big ? "font-size:26px;font-weight:900;color:#B9468F" : ""};white-space:pre-wrap">${esc(ann[k])}</div>` : "");
-  const wrapCard = `<article class="card" style="margin-top:16px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 20px">
+  const wrapCard = `<article class="card" id="wrap-form" style="margin-top:16px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 20px">
       <div>${f("word", "올해의 한 단어", "다시 시작", true)}${f("highlight", "올해의 하이라이트", "가장 기억에 남는 순간")}</div>
       <div>${f("regret", "아쉬웠던 것", "내년의 나에게 넘길 숙제")}${f("recommend", "동료에게 추천", "책, 습관, 도구, 장소 무엇이든")}</div></div>
     ${canEdit ? `<div class="foot">${ann?.wrapAt ? `<span class="status-ok">✓ ${fmt(ann.wrapAt)} 올렸어요</span>` : `<span class="status-draft">작성 중 · 아직 안 올렸어요</span>`}<button class="btn save" data-act="save-wrap">${ann?.wrapAt ? "수정하기" : "업로드하기"}</button></div>` : (!ann ? `<p class="muted" style="margin:0">아직 올리지 않았어요.</p>` : "")}
@@ -67,7 +67,7 @@ export function render(ctx, [rawName]) {
   const gd = S.entries[`goals_2027_${name}`] || null;
   const gl = gd?.goals || [];
   const goalsCard = canEdit
-    ? `<article class="card" style="background:var(--coral);display:flex;flex-direction:column;gap:10px">
+    ? `<article class="card" id="goals-form" style="background:var(--coral);display:flex;flex-direction:column;gap:10px">
         ${[0, 1, 2].map((i) => `<div class="row"><span class="ava" style="width:30px;height:30px;background:var(--red);color:#fff;font-size:14px">${i + 1}</span><label class="sr" for="g-${i}">2027 목표 ${i + 1}</label><input class="inp" style="border-color:#F3C7C0" id="g-${i}" maxlength="80" value="${esc(gl[i]?.text || "")}" placeholder="2027 목표 ${i + 1}${i === 2 ? " (선택)" : ""}"></div>`).join("")}
         <label class="lbl" for="g-kw" style="color:#3A1512">키워드</label><input class="inp" id="g-kw" style="border-color:#F3C7C0" value="${esc((gd?.tags || []).map((t) => "#" + t).join(" "))}" placeholder="#건강 #AI #글로벌">
         <div class="foot">${gd ? `<span class="status-ok">✓ ${fmt(gd.updatedAt)} 올렸어요</span>` : `<span class="status-draft">아직 비어 있어요</span>`}<button class="btn save" data-act="save-goals">${gd ? "수정하기" : "업로드하기"}</button></div></article>`
@@ -100,7 +100,10 @@ export function render(ctx, [rawName]) {
 export function actions(ctx) {
   const { be } = ctx;
   const nameNow = () => decodeURIComponent(location.hash.split("/")[2] || "");
-  const run = async (fn, ok) => { try { await fn(); toast(ok); } catch (e) { console.error(e); toast("저장하지 못했어요. 다시 시도해 주세요."); } };
+  const run = async (fn, ok, formId) => {
+    try { await fn(); if (formId) clearDrafts(document.getElementById(formId)); toast(ok); }
+    catch (e) { console.error(e); toast(saveErrorMessage(e)); }
+  };
   const base = (n, kind, year) => (ctx.S.entries[`${kind === "goals" ? "goals_2027" : "annual_2026"}_${n}`] ? {} : { author: n, kind, year });
   return {
     scroll: (el) => document.getElementById(el.dataset.id)?.scrollIntoView({ behavior: "smooth", block: "start" }),
@@ -111,12 +114,12 @@ export function actions(ctx) {
         replies[d.dataset.goal] = { status: d.querySelector(".radio .on")?.dataset.v || "", answer: d.querySelector("textarea").value.trim() };
       });
       document.activeElement?.blur();
-      run(() => be.save("entries", `annual_2026_${n}`, { ...base(n, "annual", 2026), replies, repliesAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "답장을 올렸어요");
+      run(() => be.save("entries", `annual_2026_${n}`, { ...base(n, "annual", 2026), replies, repliesAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "답장을 올렸어요", "reply-form");
     },
     "save-wrap": () => {
       const n = nameNow(); const v = (k) => document.getElementById("w-" + k).value.trim();
       document.activeElement?.blur();
-      run(() => be.save("entries", `annual_2026_${n}`, { ...base(n, "annual", 2026), word: v("word"), highlight: v("highlight"), regret: v("regret"), recommend: v("recommend"), wrapAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "올렸어요");
+      run(() => be.save("entries", `annual_2026_${n}`, { ...base(n, "annual", 2026), word: v("word"), highlight: v("highlight"), regret: v("regret"), recommend: v("recommend"), wrapAt: Date.now() }, ctx.S.entries[`annual_2026_${n}`] ? "update" : "create"), "올렸어요", "wrap-form");
     },
     "save-goals": () => {
       const n = nameNow();
@@ -124,7 +127,7 @@ export function actions(ctx) {
       const goals = [0, 1, 2].map((i) => ({ text: document.getElementById("g-" + i).value.trim(), pct: old[i]?.pct || 0 })).filter((g) => g.text);
       if (!goals.length) { toast("목표를 하나 이상 적어주세요"); return; }
       document.activeElement?.blur();
-      run(() => be.save("entries", `goals_2027_${n}`, { ...base(n, "goals", 2027), goals, tags: parseTags(document.getElementById("g-kw").value) }, ctx.S.entries[`goals_2027_${n}`] ? "update" : "create"), "2027 목표를 올렸어요");
+      run(() => be.save("entries", `goals_2027_${n}`, { ...base(n, "goals", 2027), goals, tags: parseTags(document.getElementById("g-kw").value) }, ctx.S.entries[`goals_2027_${n}`] ? "update" : "create"), "2027 목표를 올렸어요", "goals-form");
     }
   };
 }

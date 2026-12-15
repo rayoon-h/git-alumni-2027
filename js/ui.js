@@ -26,11 +26,12 @@ export function toast(msg) {
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  toastTimer = setTimeout(() => t.classList.remove("show"), Math.max(2600, msg.length * 90));
 }
 
 export function openModal(html) {
   document.getElementById("modal-root").innerHTML = `<div class="scrim" data-act="modal-scrim"><div class="dlg" role="dialog" aria-modal="true">${html}</div></div>`;
+  restoreDrafts(document.getElementById("modal-root"));
   const first = document.querySelector("#modal-root input, #modal-root textarea, #modal-root button");
   first?.focus();
 }
@@ -71,3 +72,44 @@ export function scene(w = 520) {
 
 // 공백/쉼표/샵으로 구분된 태그 문자열 → 배열
 export const parseTags = (s) => String(s || "").split(/[\s,]+/).map((t) => t.replace(/^#/, "").trim()).filter(Boolean).slice(0, 8);
+
+// ---------- 임시저장 ----------
+// 쓰는 동안 이 휴대폰/브라우저에 글을 보관해요. 저장에 성공하면 지워요.
+const DKEY = "gitdraft:";
+function draftCtx(el) {
+  const m = el.closest("#modal-root");
+  if (m) { const b = m.querySelector('[data-act$="-save"]'); return "M|" + (b ? JSON.stringify(b.dataset) : ""); }
+  return "P|" + location.hash;
+}
+function fieldKey(el) {
+  if (!/^(INPUT|TEXTAREA)$/.test(el.tagName) || el.type === "file" || el.type === "hidden") return null;
+  const k = el.id || el.dataset.label || el.name; if (!k) return null;
+  const g = el.closest("[data-goal]");
+  return DKEY + draftCtx(el) + "|" + (g ? g.dataset.goal + "|" : "") + k;
+}
+function ls(fn) { try { return fn(window.localStorage); } catch { return null; } }
+export function initDrafts() {
+  document.addEventListener("input", (e) => {
+    const k = fieldKey(e.target); if (!k) return;
+    const v = e.target.value; ls((s) => (v.trim() ? s.setItem(k, v) : s.removeItem(k)));
+  });
+}
+export function restoreDrafts(root) {
+  if (!root) return;
+  root.querySelectorAll("input,textarea").forEach((el) => {
+    const k = fieldKey(el); if (!k) return;
+    const v = ls((s) => s.getItem(k));
+    if (v && v !== el.value) { el.value = v; el.classList.add("restored"); }
+  });
+}
+export function clearDrafts(root) {
+  if (!root) return;
+  root.querySelectorAll("input,textarea").forEach((el) => { const k = fieldKey(el); if (k) ls((s) => s.removeItem(k)); });
+}
+export function saveErrorMessage(e) {
+  const c = (e && (e.code || "")) + "";
+  if (!navigator.onLine || /unavailable|deadline|network/.test(c)) return "인터넷 연결이 끊겨 저장하지 못했어요. 쓴 글은 그대로 있으니 잠시 후 다시 눌러주세요.";
+  if (/unauthenticated/.test(c) || /로그인/.test(e?.message || "")) return "로그인이 풀렸어요. 새로고침 후 다시 로그인해 주세요. 쓴 글은 이 기기에 임시저장돼 있어요.";
+  if (/permission/.test(c)) return "저장 권한이 없어요(이름 연결 확인 필요). 쓴 글은 임시저장돼 있어요. 나윤에게 알려주세요.";
+  return "저장하지 못했어요(" + (c || "오류") + "). 쓴 글은 그대로 있어요. 다시 눌러주세요.";
+}

@@ -1,5 +1,5 @@
 // 여러 화면에서 같이 쓰는 조각: 헤더, 카드, 댓글, 반응, 편지, 수정 창
-import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags } from "../ui.js";
+import { esc, ava, fmt, toast, openModal, closeModal, confirmBox, parseTags, clearDrafts, saveErrorMessage } from "../ui.js";
 import { MEMBERS, PERIODS, YEARS, REACTIONS, REACTION_LABEL, QUICK_COMMENTS, EVENT } from "../config.js";
 
 export const UI = { open: {}, editComment: null, tag: null, mailTab: "ALL" };
@@ -164,7 +164,12 @@ export function commonActions(ctx) {
     if (!ctx.me.name) { ctx.openLink(); return false; }
     return true;
   };
-  const run = async (fn, ok) => { try { await fn(); if (ok) toast(ok); } catch (e) { console.error(e); toast("저장하지 못했어요. 다시 시도해 주세요."); } };
+  // 성공했을 때만 입력창을 비우거나 창을 닫아요. 실패하면 쓴 글이 그대로 남아요.
+  const run = async (fn, ok, done) => {
+    try { await fn(); if (done) done(); if (ok) toast(ok); return true; }
+    catch (e) { console.error(e); toast(saveErrorMessage(e)); return false; }
+  };
+  const busy = (el, on) => { if (el) { el.disabled = on; el.style.opacity = on ? 0.6 : ""; } };
   return {
     react: (el) => need() && run(() => be.toggleReaction(el.dataset.t, el.dataset.e)),
     "toggle-cm": (el) => { UI.open[el.dataset.t] = !UI.open[el.dataset.t]; ctx.rerender(true); },
@@ -172,15 +177,17 @@ export function commonActions(ctx) {
     "cm-add": (el) => {
       if (!need()) return;
       const inp = document.getElementById("cm-" + el.dataset.t); const text = inp.value.trim(); if (!text) { toast("내용을 적어주세요"); return; }
-      inp.value = ""; inp.blur();
-      run(() => be.save("comments", null, { targetId: el.dataset.t, author: ctx.me.name, text }, "create"), "댓글을 남겼어요");
+      busy(el, true);
+      run(() => be.save("comments", null, { targetId: el.dataset.t, author: ctx.me.name, text }, "create"), "댓글을 남겼어요",
+        () => { clearDrafts(inp.parentElement); const i = document.getElementById("cm-" + el.dataset.t); if (i) { i.value = ""; i.blur(); } }).finally(() => busy(el, false));
     },
     "cm-edit": (el) => { UI.editComment = el.dataset.id; ctx.rerender(true); },
     "cm-cancel": () => { UI.editComment = null; ctx.rerender(true); },
     "cm-save": (el) => {
-      const text = document.getElementById("ec-" + el.dataset.id).value.trim(); if (!text) return;
-      UI.editComment = null; document.activeElement?.blur();
-      run(() => be.save("comments", el.dataset.id, { text }, "update"), "수정했어요");
+      const ta = document.getElementById("ec-" + el.dataset.id); const text = ta.value.trim(); if (!text) return;
+      busy(el, true);
+      run(() => be.save("comments", el.dataset.id, { text }, "update"), "수정했어요",
+        () => { clearDrafts(ta.parentElement); UI.editComment = null; document.activeElement?.blur(); ctx.rerender(true); }).finally(() => busy(el, false));
     },
     "cm-del": async (el) => { if (await confirmBox("이 댓글을 지울까요?", "화면에서 사라지고 휴지통에 보관돼요. 관리자가 되살릴 수 있어요.")) run(() => be.hide("comments", el.dataset.id), "지웠어요"); },
     "entry-edit": (el) => openEntryEditor(ctx, { id: el.dataset.id }),
@@ -194,24 +201,27 @@ export function commonActions(ctx) {
       const patch = { focus: f.querySelector("#ef-focus").value.trim(), sections, tags: parseTags(f.querySelector("#ef-tags").value) };
       const id = d.id || `${d.year}_${d.period}_${d.author}`;
       if (!d.id) Object.assign(patch, { author: d.author, year: +d.year, period: d.period, kind: "quarter" });
-      closeModal();
-      run(() => be.save("entries", id, patch, d.id ? "update" : "create"), d.id ? "수정했어요" : "올렸어요");
+      busy(el, true);
+      run(() => be.save("entries", id, patch, d.id ? "update" : "create"), d.id ? "수정했어요" : "올렸어요",
+        () => { clearDrafts(document.getElementById("modal-root")); closeModal(); }).finally(() => busy(el, false));
     },
     "lc-all": () => { document.getElementById("lc-to").value = "ALL"; },
     "lc-one": () => { const s = document.getElementById("lc-to"); s.focus(); if (s.value === "ALL") s.selectedIndex = 1; },
-    "letter-send": () => {
+    "letter-send": (el) => {
       if (!need()) return;
       const text = document.getElementById("lc-text").value.trim(); if (!text) { toast("편지 내용을 적어주세요"); return; }
       const to = document.getElementById("lc-to").value;
-      document.getElementById("lc-text").value = ""; document.activeElement?.blur();
-      run(() => be.save("letters", null, { from: ctx.me.name, to, text, color: Math.floor(Math.random() * 4) }, "create"), to === "ALL" ? "운영진 모두에게 보냈어요" : `${to}님에게 보냈어요`);
+      const ta = document.getElementById("lc-text");
+      busy(el, true);
+      run(() => be.save("letters", null, { from: ctx.me.name, to, text, color: Math.floor(Math.random() * 4) }, "create"), to === "ALL" ? "운영진 모두에게 보냈어요" : `${to}님에게 보냈어요`,
+        () => { clearDrafts(ta.parentElement); const t = document.getElementById("lc-text"); if (t) { t.value = ""; t.classList.remove("restored"); } document.activeElement?.blur(); }).finally(() => busy(el, false));
     },
     "letter-edit": (el) => {
       const l = ctx.S.letters[el.dataset.id];
       openModal(`<h2>편지 수정</h2><div class="muted small">To. ${esc(l.to === "ALL" ? "운영진 모두" : l.to)}</div><label class="sr" for="le-t">편지</label><textarea id="le-t" class="ta memo" style="font-size:21px;margin-top:12px" rows="5">${esc(l.text)}</textarea>
         <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="modal-close">취소</button><button class="btn save" data-act="letter-save" data-id="${l.id}">수정하기</button></div>`);
     },
-    "letter-save": (el) => { const text = document.getElementById("le-t").value.trim(); if (!text) return; closeModal(); run(() => be.save("letters", el.dataset.id, { text }, "update"), "수정했어요"); },
+    "letter-save": (el) => { const text = document.getElementById("le-t").value.trim(); if (!text) return; busy(el, true); run(() => be.save("letters", el.dataset.id, { text }, "update"), "수정했어요", () => { clearDrafts(document.getElementById("modal-root")); closeModal(); }).finally(() => busy(el, false)); },
     "letter-del": async (el) => { if (await confirmBox("이 편지를 지울까요?", "화면에서 사라지고 휴지통에 보관돼요. 관리자가 되살릴 수 있어요.")) run(() => be.hide("letters", el.dataset.id), "지웠어요"); }
   };
 }

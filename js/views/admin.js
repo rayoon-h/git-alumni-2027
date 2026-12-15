@@ -1,6 +1,6 @@
 // ⑦ 관리자 모드 (나윤만): 이름 연결, 변경 기록·복구, 숨긴 글, 설정·백업, 2026 기록 가져오기
 import { esc, fmt, toast, confirmBox, toDate } from "../ui.js";
-import { MEMBERS, EVENT } from "../config.js";
+import { MEMBERS, EVENT, TEST_NAME } from "../config.js";
 import { header } from "./common.js";
 
 const A = { tab: "links", sel: null };
@@ -29,7 +29,7 @@ function links(ctx) {
   const { be, S } = ctx;
   const byName = {}; for (const l of Object.values(be.admin.links)) byName[l.name] = l;
   const free = MEMBERS.filter((n) => !S.members[n]?.linkedUid);
-  const rows = MEMBERS.map((n) => {
+  const rows = [...MEMBERS, ...(S.members[TEST_NAME] ? [TEST_NAME] : [])].map((n) => {
     const l = byName[n];
     const st = l ? `<span class="badge" style="background:#E2F3EA;color:#1E5A40">연결됨</span>` : `<span class="badge" style="background:#F4F4F5;color:#52525B">대기</span>`;
     const actsHtml = l ? `<span class="row"><label class="sr" for="rl-${esc(l.uid)}">다른 이름</label><select class="inp" style="height:36px;flex:none;width:120px" id="rl-${esc(l.uid)}"><option value="">다른 이름…</option>${free.map((f) => `<option>${esc(f)}</option>`).join("")}</select><button class="btn small" data-act="a-relink" data-uid="${esc(l.uid)}">바꾸기</button><button class="btn small danger" data-act="a-unlink" data-uid="${esc(l.uid)}" data-n="${esc(n)}">연결 해제</button></span>` : `<span class="small muted">본인이 로그인해서 고르면 연결돼요</span>`;
@@ -38,7 +38,10 @@ function links(ctx) {
   const membersMissing = MEMBERS.filter((n) => !S.members[n]).length;
   return `<div class="h-sec"><h2>이름 연결 · 2024 운영진 16명</h2><span class="small muted">${Object.keys(be.admin.links).length}명 연결 · 잘못 고른 경우 여기서 바로 고쳐요</span></div>
     ${membersMissing ? `<p class="card" style="border:2px solid var(--red)">명단(members)이 아직 비어 있어요. "설정 · 백업" 탭에서 2026 기록을 가져오면 함께 만들어져요.</p>` : ""}
-    <div style="overflow-x:auto"><table class="t" style="min-width:900px"><thead><tr><th scope="col" style="width:10%">이름</th><th scope="col" style="width:24%">구글 계정</th><th scope="col" style="width:14%">연결일</th><th scope="col" style="width:10%">상태</th><th scope="col" style="width:42%">관리</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div style="overflow-x:auto"><table class="t" style="min-width:900px"><thead><tr><th scope="col" style="width:10%">이름</th><th scope="col" style="width:24%">구글 계정</th><th scope="col" style="width:14%">연결일</th><th scope="col" style="width:10%">상태</th><th scope="col" style="width:42%">관리</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card" style="margin-top:16px;border:2px dashed var(--lav-mid)"><b>동작 확인용 "${esc(TEST_NAME)}" 이름</b>
+      <p class="small muted" style="margin:6px 0 10px">다른 구글 계정으로 로그인해서 이 이름을 고르면, 운영진과 같은 권한으로 저장을 시험해볼 수 있어요. 이 이름이 쓴 글은 관리자와 테스트 계정에게만 보이고, 16명 명단에는 안 나와요.</p>
+      ${S.members[TEST_NAME] ? `<span class="badge" style="background:#E2F3EA;color:#1E5A40">만들어져 있어요</span>` : `<button class="btn save" data-act="a-mk-test">테스트 이름 만들기</button>`}</div>`;
 }
 
 function history(ctx) {
@@ -81,6 +84,7 @@ export function actions(ctx) {
   const { be } = ctx;
   const run = async (fn, ok) => { try { await fn(); toast(ok); } catch (e) { console.error(e); toast(e.message || "실패했어요"); } };
   return {
+    "a-mk-test": async () => { try { await ctx.be.save("members", TEST_NAME, { name: TEST_NAME, linkedUid: null }, "create"); toast(`"${TEST_NAME}" 이름을 만들었어요`); } catch (e) { console.error(e); toast("만들지 못했어요: " + (e.code || e.message)); } },
     "a-tab": (el) => { A.tab = el.dataset.k; ctx.rerender(true); },
     "a-sel": (el) => { A.sel = el.dataset.id; ctx.rerender(true); window.scrollTo({ top: 0, behavior: "smooth" }); },
     "a-relink": (el) => { const v = document.getElementById("rl-" + el.dataset.uid).value; if (!v) { toast("바꿀 이름을 고르세요"); return; } run(() => be.adminRelink(el.dataset.uid, v), `${v}(으)로 바꿨어요`); },

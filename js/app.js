@@ -1,6 +1,7 @@
 // 앱 시작: 저장소 고르기 → 화면 그리기 → 클릭 처리
 import * as CFG from "./config.js";
-import { esc, toast, openModal, closeModal } from "./ui.js";
+import { esc, toast, openModal, closeModal, initDrafts, restoreDrafts } from "./ui.js";
+initDrafts();
 import { commonActions, eventActive, UI } from "./views/common.js";
 import * as Letters from "./views/letters.js";
 import * as Timeline from "./views/timeline.js";
@@ -26,11 +27,30 @@ async function boot() {
     return;
   }
   ctx = {
-    be, get S() { return be.state; }, get me() { return be.user; },
+    be, get S() { return viewState(); }, get me() { return be.user; },
     rerender, openLink, go: (h) => (location.hash = h)
   };
   be.init(() => rerender());
   window.addEventListener("hashchange", () => { UI.menu = false; UI.tag = null; rerender(true); window.scrollTo(0, 0); });
+}
+
+// 테스트 이름이 쓴 글은 관리자와 테스트 계정에게만 보여요
+const TEST = CFG.TEST_NAME;
+let vsCache = { src: null, out: null };
+function viewState() {
+  const s = be.state, u = be.user;
+  if (u?.isAdmin || u?.name === TEST) return s;
+  const key = [s.entries, s.letters, s.comments, s.reactions, s.members];
+  if (vsCache.src && key.every((k, i) => k === vsCache.src[i])) return vsCache.out;
+  const keep = (m, f) => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => !f(v)));
+  const out = Object.assign(Object.create(Object.getPrototypeOf(s)), s, {
+    entries: keep(s.entries, (v) => v.author === TEST),
+    letters: keep(s.letters, (v) => v.from === TEST || v.to === TEST),
+    comments: keep(s.comments, (v) => v.author === TEST),
+    reactions: keep(s.reactions, (v) => v.author === TEST),
+  });
+  vsCache = { src: key, out };
+  return out;
 }
 
 // 입력 중엔 다시 그리지 않아요 (쓰던 글이 날아가지 않게)
@@ -53,6 +73,7 @@ function rerender(force) {
   const view = { letters: Letters, timeline: Timeline, m: Member, admin: Admin }[name] || Letters;
   const y = window.scrollY;
   appEl.innerHTML = view.render(ctx, args);
+  restoreDrafts(appEl);
   window.scrollTo(0, y);
   ctx.actions = { ...commonActions(ctx), ...(view.actions ? view.actions(ctx) : {}) };
   // 처음 로그인했는데 이름 연결 전이면 한 번 물어봐요
@@ -71,7 +92,7 @@ function openLink() {
       <div class="names">${CFG.MEMBERS.map((n) => {
         const taken = !!M[n]?.linkedUid;
         return `<button ${taken ? "disabled" : ""} class="${sel.v === n ? "on" : ""}" data-n="${esc(n)}" aria-pressed="${sel.v === n}">${esc(n)}${taken ? `<span style="display:block;font-size:11px">연결됨</span>` : ""}</button>`;
-      }).join("")}</div>
+      }).join("")}</div>${M[TEST] ? `<div class="names" style="margin-top:8px">${[TEST].map((n) => { const taken = !!M[n]?.linkedUid; return `<button ${taken ? "disabled" : ""} class="${sel.v === n ? "on" : ""}" data-n="${esc(n)}" aria-pressed="${sel.v === n}" style="border-style:dashed">${esc(n)}<span style="display:block;font-size:11px">${taken ? "연결됨" : "확인용"}</span></button>`; }).join("")}</div>` : ""}
       <p class="small muted">"연결됨"은 이미 다른 구글 계정과 연결된 이름이에요. 잘못 골랐다면 관리자에게 알려주세요.</p>
       ${Object.keys(M).length ? "" : `<p class="small" style="color:var(--red-ink)">아직 관리자가 명단을 만들기 전이에요.</p>`}
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="lk-later">나중에</button><button class="btn primary big" id="lk-go" ${sel.v ? "" : "disabled"}>${sel.v ? esc(sel.v) + "(으)로 시작하기" : "이름을 골라주세요"}</button></div>`);
